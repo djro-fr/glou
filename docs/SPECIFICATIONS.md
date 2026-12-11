@@ -8,13 +8,15 @@
 
 **Data source:** [data.toulouse-metropole.fr, Fontaines à boire](https://data.toulouse-metropole.fr/explore/dataset/fontaines-a-boire/) (481 entries, 38 of which have no district assigned in the source data: 35 in Toulouse, 3 in Tournefeuille).
 
+**Related plans** ([plans index](plans/README.md)): [tests](plans/tests.md), [CI/CD pipeline](plans/ci-cd.md), [security](plans/security.md), [accessibility (WCAG, RGAA)](plans/accessibility.md), [GDPR (RGPD)](plans/gdpr.md), [styles (architecture and naming)](plans/styles.md), [search visibility (SEO, AEO, GEO, LLMO)](plans/search-visibility.md).
+
 ---
 
 ## 2. Actor & User Stories
 
 **Single actor:** unauthenticated visitor looking for a drinking fountain in Toulouse (no admin role or user account in V1).
 
-**V1 User Stories:**
+### V1 User Stories
 
 1. **US1, Overview**
   As a visitor, I want to see all fountains in Toulouse on a map as soon as I land on the site, so I get a general view without any action on my part.
@@ -142,7 +144,7 @@ CREATE INDEX idx_fountain_status ON fountain(status_f);
 
 Queries joining `fountain` and `district` use `LEFT JOIN`, so fountains without a district are not dropped.
 
-**Source dataset fields not carried over:**
+### Source dataset fields not carried over
 
 - `geo_shape`: redundant with `geo_point`, not needed for a fixed point (V1, no PostGIS)
 - `territory`: kept conceptually but not modeled as a filter in V1 (grouping level above districts, not a priority)
@@ -202,15 +204,15 @@ Filtering is done client-side in the frontend (small dataset). The server-side f
 
 ## 8. CI/CD & Deployment
 
-**CI (GitHub Actions, `ci-cd.yml`), triggered on push/PR:**
+### CI (GitHub Actions, `ci-cd.yml`), triggered on push/PR
 
 - Three jobs running in parallel: `db`, `backend`, `frontend`
 - Each job: `npm ci` + lint (ESLint) + type check + build (10-minute timeout per job)
-- Tests: Vitest (planned)
+- Tests: Vitest (planned, see [tests plan](plans/tests.md)); target pipeline with SonarQube, E2E, ZAP and JMeter in [CI/CD plan](plans/ci-cd.md); security measures and checklists in [security plan](plans/security.md)
 - API tests: Postman collection (`docs/postman/GLOU.postman_collection.json`), run manually with the Collection Runner (not part of the pipeline)
 - Code quality checked locally in the editor with SonarQube for IDE (not part of the pipeline)
 
-**Production stack (`docker-compose.prod.yml`, project `glou-prod`):**
+### Production stack (`docker-compose.prod.yml`, project `glou-prod`)
 
 - `caddy` (`frontend/Dockerfile` + `frontend/Caddyfile`): serves the built SPA (history-mode fallback to `index.html`), proxies `/api/*` to the backend, HTTPS via Let's Encrypt with HTTP → HTTPS redirect. Only service publishing ports (80/443): Docker bypasses UFW, so any published port is public
 - Security headers set by Caddy: Content-Security-Policy (self + the basemap hosts `openmaptiles.geo.data.gouv.fr` / `openmaptiles.data.gouv.fr`), Strict-Transport-Security, Permissions-Policy, X-Content-Type-Options, Referrer-Policy, `Server` header removed; Cache-Control `immutable` for hashed `/assets/*`, `no-cache` for other files, `no-store` for the API
@@ -222,7 +224,7 @@ Filtering is done client-side in the frontend (small dataset). The server-side f
 
 - Container logs rotated (`json-file` driver, 3 × 10 MB per service)
 
-**CD (`deploy` job in `ci-cd.yml`), triggered on push to `main`:**
+### CD (`deploy` job in `ci-cd.yml`), triggered on push to `main`
 
 - Runs only if the three CI jobs pass (`needs`), never on pull requests; one deployment at a time (`concurrency: production`)
 - GitHub `production` environment (restricted to `main`) holding the secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`; no manual approval for now
@@ -233,7 +235,7 @@ Filtering is done client-side in the frontend (small dataset). The server-side f
 - Rollback: `git reset --hard <sha>` on the VPS and rebuild (the next push to `main` redeploys `main`)
 - Setup steps documented in the README ("Deployment (VPS)")
 
-**VPS security (shared with the Breco project):**
+### VPS security (shared with the Breco project)
 
 - SSH key authentication only, custom port; dedicated ED25519 key for deployment, restricted to the deploy script
 - Fail2ban installed
@@ -288,7 +290,7 @@ Lighthouse mobile, measured locally on September 26, 2026, right after the Svelt
 - **Proximity search**: display fountains sorted by distance from the user's location. Enable address/street search (geocoding via API Adresse or Nominatim). Requires PostGIS for spatial queries.
 - **District detection from geolocation**: point-in-polygon test against district boundaries ("Quartiers de proximité" contours, Turf.js `booleanPointInPolygon` in the backend Repository layer, then PostGIS). Would also allow assigning a district to the 38 fountains missing one.
 - **Status updates**: allow users to update fountain status (open/closed) with timestamp tracking
-- **Accessibility audit & improvements**: full ARIA validation, keyboard navigation testing, screen reader compatibility
+- **Accessibility audit & improvements**: full ARIA validation, keyboard navigation testing, screen reader compatibility (checklists and action plan in [accessibility plan](plans/accessibility.md))
 - **SEO optimization**: meta tags, structured data (Schema.org), Open Graph, sitemap, robots.txt
 
 ### Medium priority
@@ -308,4 +310,4 @@ From v0.1.0 onwards, I am introducing an AI coding agent (Claude Code) into the 
 
 ## Last update
 
-November 27, 2026
+December 11, 2026

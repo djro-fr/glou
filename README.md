@@ -76,9 +76,7 @@ Sass variables only exist at compile time, so MapLibre, configured in JS, needs 
 
 1. **On Windows: Start Docker Desktop**
 
-   Open Docker Desktop app and wait until it shows "running" status.
-
-   _(Skip this step on Linux/macOS)_
+   Open Docker Desktop app and wait until it shows "running" status (skip this step on Linux/macOS).
 
 2. **Clone the repo and install dependencies**
 

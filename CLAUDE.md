@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-GLOU Toulouse: interactive map of the 481 public drinking water fountains in Toulouse (open data from Toulouse Métropole), plus an About page and a contact form. Full spec (user stories, data model, API, definition of done, V2 ideas) lives in `docs/SPECIFICATIONS.md`; keep it in sync when API or UI behavior changes. User-facing text and error messages are in French.
+GLOU Toulouse: interactive map of the 481 public drinking water fountains in Toulouse (open data from Toulouse Métropole), plus an About page and a contact form. Full spec (user stories, data model, API, definition of done, V2 ideas) lives in `docs/SPECIFICATIONS.md`; keep it in sync when API or UI behavior changes. The plans in `docs/plans/` (index in `README.md`; tests, CI/CD, security, accessibility, GDPR, styles, search visibility) hold checklists and action plans: when a change affects one of them, tick the done items, update the text and its "Last update" date in the same change. User-facing text and error messages are in French.
 
 ## Working rules
 
 - Never commit, push or switch branches without my explicit approval.
 - Never read or modify `.env`; use `.env.example` for variable names.
 - Import `.svelte.ts` modules with the `.svelte.js` extension.
-- SCSS files are imported globally (not scoped): use BEM class names (`block__element--modifier`).
+- SCSS files are imported globally (not scoped): use BEM class names (`block__element--modifier`). Target (migration in progress): global foundations, component styles scoped by Svelte, BEM names in English and full words; see `docs/plans/styles.md`.
 - Propose a plan before multi-file changes; keep changes small and focused on the task.
 
 ## Repository layout
@@ -75,4 +75,14 @@ Tables `district(number_d, name_d)` and `fountain(id, location_f, type_f, addres
 
 ## Conventions
 
-Commits follow Conventional Commits with scopes, e.g. `feat(map): …`, `fix(api): …`, `docs(spec): …`, `ci: …`.
+Commits follow Conventional Commits with scopes, e.g. `feat(map): …`, `fix(api): …`, `docs(spec): …`, `ci: …`. Allowed scopes (commitlint will enforce this list, see `docs/plans/ci-cd.md` 3.1):
+
+- Features (frontend and/or backend): `map`, `contact`, `about`
+- `api` (endpoints, validation, error format), `db` (schema, seed, data), `ui` (shared components, styles, tokens)
+- Cross-cutting: `a11y`, `seo`, `security`
+- Tests: `tests` (unit, UI, integration), `e2e`
+- Infra: `deploy`, `docker`, `deps` (`ci` is a type, no scope)
+- Docs: `spec`, `plans`, `readme`, `claude`
+- Fallback only, for package setup with no feature involved (config, tooling, app wiring): `frontend`, `backend`
+
+Pull request titles use the same format and scopes as a commit header (e.g. `feat(map): show nearby fountains`). Pull request descriptions follow `.github/pull_request_template.md` (`gh pr create --body` replaces the template, so copy its sections and keep only the checklist parts that apply). Branch names are `<type>/<short-kebab-description>` with a commit type (e.g. `feat/fountain-list`, `fix/contact-recipient`), 60 characters at most. A feature or topic scope always wins over `frontend`/`backend`. A new scope is added to this list (and to `commitlint.config.js` once it exists) in the same change. No scope only for repository-wide changes (e.g. `chore: update dependencies`).
