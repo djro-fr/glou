@@ -44,3 +44,35 @@
 		file_server
 	}
 }
+
+# BRECO (separate project, same VPS): proxied over the shared `web` Docker network.
+# Private while under test. Basic auth protects the pages and sets a cookie, which protects /api:
+# the app sends its own Authorization header there, so basic auth cannot be used on /api.
+{$BRECO_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Robots-Tag "noindex, nofollow"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	handle /api/* {
+		@noGate not header_regexp Cookie (^|;\s*)breco_gate={$BRECO_GATE_TOKEN}(;|$)
+		respond @noGate 401
+		reverse_proxy breco_frontend:80
+	}
+
+	handle {
+		# route keeps this order: the cookie must only be set after a successful login
+		route {
+			basic_auth {
+				{$BRECO_GATE_USER} {$BRECO_GATE_HASH}
+			}
+			header +Set-Cookie "breco_gate={$BRECO_GATE_TOKEN}; Path=/; HttpOnly; Secure; SameSite=Lax"
+			reverse_proxy breco_frontend:80
+		}
+	}
+}
